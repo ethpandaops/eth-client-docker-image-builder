@@ -132,8 +132,6 @@ cl:
     silver:
       common_repository: "gattaca-com/pq-silver"
       common_branches_match: "pq-*"
-      skip_minimal:
-        - main
       branches:
         - main
       custom_configs:
