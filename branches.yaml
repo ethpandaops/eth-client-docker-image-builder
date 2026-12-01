@@ -95,8 +95,6 @@ cl:
       alt_repos:
         eth-act/lighthouse:
           - optional-proofs
-        dknopik/lighthouse:
-          - partial-columns
       custom_configs:
         - name: "pq-devnet-0-waggle"
           repository: "kamilsa/lighthouse"
