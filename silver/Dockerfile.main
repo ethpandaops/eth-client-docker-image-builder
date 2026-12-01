@@ -9,11 +9,12 @@ RUN apt-get update && \
 WORKDIR /silver
 COPY . .
 
-ARG SILVER_BUILD_COMMIT
+ARG COMMIT_HASH
 ARG PRESET=mainnet
 RUN --mount=type=cache,id=silver-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=silver-git,target=/usr/local/cargo/git \
     --mount=type=cache,id=silver-target-${TARGETARCH}-${PRESET},target=/silver/target \
+    export SILVER_BUILD_COMMIT="$COMMIT_HASH" && \
     features=silver/metrics && \
     if [ "$PRESET" = minimal ]; then features="$features,silver/minimal"; fi && \
     cargo build --profile release-prod --locked --features "$features" --bin silver --bin silver_surfer && \
