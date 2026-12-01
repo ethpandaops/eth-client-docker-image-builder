@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+
+FROM rust:1.91-bookworm AS builder
+ARG TARGETARCH
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends clang && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /silver
+COPY . .
+
+ARG SILVER_BUILD_COMMIT
+ARG PRESET=mainnet
+RUN --mount=type=cache,id=silver-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=silver-git,target=/usr/local/cargo/git \
+    --mount=type=cache,id=silver-target-${TARGETARCH}-${PRESET},target=/silver/target \
+    features=silver/metrics && \
+    if [ "$PRESET" = minimal ]; then features="$features,silver/minimal"; fi && \
+    cargo build --profile release-prod --locked --features "$features" --bin silver --bin silver_surfer && \
+    mkdir -p /out && \
+    cp target/release-prod/silver target/release-prod/silver_surfer /out/
+
+FROM debian:bookworm-slim
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+ENV LOG_STDOUT=1
+ENV SILVER_BEACON_API_BIND=0.0.0.0:5051
+COPY --from=builder /out/ /usr/local/bin/
+ENTRYPOINT ["/usr/local/bin/silver"]
