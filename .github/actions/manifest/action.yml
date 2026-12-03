@@ -77,24 +77,27 @@ runs:
   - name: Generate images list
     id: generate_images_list
     shell: bash
+    env:
+      PLATFORMS: ${{ inputs.platforms }}
+      TARGET_REPOSITORY: ${{ inputs.target_repository }}
+      TARGET_TAG: ${{ inputs.target_tag }}
+      COMMIT: ${{ steps.resolve_hash.outputs.git_commit_hash }}
     run: |
-      PLATFORMS='${{ inputs.platforms }}'
-
       # Iterate over the platforms and build the image list
       len=$(echo $PLATFORMS | jq '. | length')
       for ((i=0; i<$len; i++)); do
           slug=$(echo $PLATFORMS | jq -r --argjson i $i '.[$i].slug')
-          image="ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-$slug"
+          image="ghcr.io/${TARGET_REPOSITORY}:${TARGET_TAG}-$slug"
 
           if docker buildx imagetools inspect "$image" > /dev/null; then
             IMAGES+="$image "
-            TAGS+="$image $image-${{ steps.resolve_hash.outputs.git_commit_hash }} "
+            TAGS+="$image $image-${COMMIT} "
           else
             echo "Warning: $image not found, skipping $slug"
           fi
       done
 
-      TAGS+="ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }} ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.resolve_hash.outputs.git_commit_hash }} "
+      TAGS+="ghcr.io/${TARGET_REPOSITORY}:${TARGET_TAG} ghcr.io/${TARGET_REPOSITORY}:${TARGET_TAG}-${COMMIT} "
 
       IMAGES=${IMAGES::-1}  # Remove the trailing space
       echo "IMAGES: $IMAGES"
@@ -140,11 +143,17 @@ runs:
   - name: Create and push manifest images to GHCR
     id: create
     shell: bash
+    env:
+      IMAGE: ghcr.io/${{ inputs.target_repository }}
+      TARGET_TAG: ${{ inputs.target_tag }}
+      COMMIT: ${{ steps.resolve_hash.outputs.git_commit_hash }}
+      IMAGES: ${{ steps.generate_images_list.outputs.images }}
     run: |
       set -euo pipefail
-      docker buildx imagetools create --dry-run -t ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }} -t ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.resolve_hash.outputs.git_commit_hash }} ${{ steps.generate_images_list.outputs.images }}
+      read -r -a images <<< "$IMAGES"
+      docker buildx imagetools create --dry-run -t "${IMAGE}:${TARGET_TAG}" -t "${IMAGE}:${TARGET_TAG}-${COMMIT}" "${images[@]}"
       metadata="${RUNNER_TEMP}/manifest-metadata.json"
-      docker buildx imagetools create --metadata-file "$metadata" -t ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }} -t ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.resolve_hash.outputs.git_commit_hash }} ${{ steps.generate_images_list.outputs.images }}
+      docker buildx imagetools create --metadata-file "$metadata" -t "${IMAGE}:${TARGET_TAG}" -t "${IMAGE}:${TARGET_TAG}-${COMMIT}" "${images[@]}"
       # The index this job pushed, so the mirror step attests it and not
       # whatever the tags point to by then.
       digest=$(jq -r '."containerimage.descriptor".digest' "$metadata")
@@ -154,12 +163,18 @@ runs:
     if: ${{ inputs.harbor_registry != '' && steps.harbor_login.outcome == 'success' }}
     continue-on-error: true
     shell: bash
+    env:
+      IMAGE: ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}
+      TARGET_TAG: ${{ inputs.target_tag }}
+      COMMIT: ${{ steps.resolve_hash.outputs.git_commit_hash }}
+      IMAGES: ${{ steps.generate_images_list.outputs.images }}
     run: |
       echo "Pushing manifest to harbor registry (best-effort)..."
+      read -r -a images <<< "$IMAGES"
       docker buildx imagetools create \
-        -t ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}:${{ inputs.target_tag }} \
-        -t ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.resolve_hash.outputs.git_commit_hash }} \
-        ${{ steps.generate_images_list.outputs.images }} || echo "Harbor manifest push failed, continuing..."
+        -t "${IMAGE}:${TARGET_TAG}" \
+        -t "${IMAGE}:${TARGET_TAG}-${COMMIT}" \
+        "${images[@]}" || echo "Harbor manifest push failed, continuing..."
   # The platform jobs attested the images they built; this job attests only
   # the index it made from them.
   - name: Mirror to Docker Hub

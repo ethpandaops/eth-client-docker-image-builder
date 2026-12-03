@@ -149,9 +149,11 @@ runs:
   - name: Apply patch to source repository
     shell: bash
     if: inputs.source_patch
+    env:
+      SOURCE_PATCH: ${{ inputs.source_patch }}
     run: |
       cd source
-      patch -p 1 < ../${{ inputs.source_patch }}
+      patch -p 1 < "../$SOURCE_PATCH"
   - name: Resolve dynamic build args
     id: build_args_script
     shell: bash
@@ -217,8 +219,10 @@ runs:
   - name: Unlock MacOS keychain for registry login
     shell: bash
     if: runner.os == 'macOS'
+    env:
+      MACOS_PASSWORD: ${{ inputs.MACOS_PASSWORD }}
     run: |
-      security -v unlock-keychain -p ${{ inputs.MACOS_PASSWORD }} ~/Library/Keychains/login.keychain-db
+      security -v unlock-keychain -p "$MACOS_PASSWORD" ~/Library/Keychains/login.keychain-db
   - name: Login to GHCR
     uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 # v4.0.0
     with:
@@ -249,8 +253,9 @@ runs:
       source_git_commit_hash: ${{ steps.git_commit_hash.outputs.git_commit_hash }}
       source_git_commit_hash_full: ${{ steps.git_commit_hash_full.outputs.git_commit_hash_full }}
       GOPROXY: ${{ inputs.GOPROXY }}
+      BUILD_SCRIPT: ${{ inputs.build_script }}
     run: |
-      ${{ inputs.build_script }}
+      "$BUILD_SCRIPT"
   - name: Image digest & tags (build script)
     id: script_digest
     shell: bash
@@ -283,14 +288,16 @@ runs:
   - name: Inject GOPROXY into Dockerfile
     if: ${{ inputs.build_script == '' }}
     shell: bash
+    env:
+      DOCKERFILE_PATH: ${{ steps.resolve_dockerfile.outputs.dockerfile }}
+      GOPROXY: ${{ inputs.GOPROXY }}
     run: |
-      DOCKERFILE_PATH="${{ steps.resolve_dockerfile.outputs.dockerfile }}"
       if [[ -z "$DOCKERFILE_PATH" ]]; then
         # Set to default value explicitly if input is empty
         DOCKERFILE_PATH='./source/Dockerfile'
       fi
-      awk '/^FROM/ { print; print "ENV GOPROXY=${{ inputs.GOPROXY }}"; next }1' ${DOCKERFILE_PATH} > Dockerfile.new
-      mv Dockerfile.new ${DOCKERFILE_PATH}
+      awk -v goproxy="$GOPROXY" '/^FROM/ { print; print "ENV GOPROXY=" goproxy; next }1' "$DOCKERFILE_PATH" > Dockerfile.new
+      mv Dockerfile.new "$DOCKERFILE_PATH"
   - name: Docker build & push
     if: ${{ inputs.build_script == '' }}
     id: docker_build
@@ -320,21 +327,31 @@ runs:
     if: ${{ inputs.build_script == '' && inputs.harbor_registry != '' && steps.harbor_login.outcome == 'success' }}
     continue-on-error: true
     shell: bash
+    env:
+      HARBOR_IMAGE: ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}
+      IMAGE: ghcr.io/${{ inputs.target_repository }}
+      TARGET_TAG: ${{ inputs.target_tag }}
+      COMMIT: ${{ steps.git_commit_hash.outputs.git_commit_hash }}
     run: |
       echo "Pushing to harbor registry (best-effort)..."
       docker buildx imagetools create \
-        --tag ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.git_commit_hash.outputs.git_commit_hash }} \
-        --tag ${{ inputs.harbor_registry }}/${{ inputs.target_repository }}:${{ inputs.target_tag }} \
-        ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.git_commit_hash.outputs.git_commit_hash }} || echo "Harbor push failed, continuing..."
+        --tag "${HARBOR_IMAGE}:${TARGET_TAG}-${COMMIT}" \
+        --tag "${HARBOR_IMAGE}:${TARGET_TAG}" \
+        "${IMAGE}:${TARGET_TAG}-${COMMIT}" || echo "Harbor push failed, continuing..."
   - name: Image digest & tags
     shell: bash
     if: ${{ inputs.build_script == '' }}
+    env:
+      DIGEST: ${{ steps.docker_build.outputs.digest }}
+      IMAGE: ghcr.io/${{ inputs.target_repository }}
+      TARGET_TAG: ${{ inputs.target_tag }}
+      COMMIT: ${{ steps.git_commit_hash.outputs.git_commit_hash }}
     run: |
       cat << EOF
-      digest: ${{ steps.docker_build.outputs.digest }}
+      digest: ${DIGEST}
       tags:
-        ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}
-        ghcr.io/${{ inputs.target_repository }}:${{ inputs.target_tag }}-${{ steps.git_commit_hash.outputs.git_commit_hash }}
+        ${IMAGE}:${TARGET_TAG}
+        ${IMAGE}:${TARGET_TAG}-${COMMIT}
       EOF
   # This job built every platform of this image, so it attests them all.
   - name: Mirror to Docker Hub

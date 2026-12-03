@@ -106,7 +106,9 @@ jobs:
           harbor_registry: ${{ vars.HARBOR_REGISTRY }}
       - name: Set job output
         id: set_output
-        run: echo "git_commit_hash=${{ steps.deploy.outputs.git_commit_hash }}" >> $GITHUB_OUTPUT
+        env:
+          GIT_COMMIT_HASH: ${{ steps.deploy.outputs.git_commit_hash }}
+        run: echo "git_commit_hash=$GIT_COMMIT_HASH" >> "$GITHUB_OUTPUT"
         shell: bash
   deploy-beacon-minimal:
     permissions:
@@ -145,7 +147,9 @@ jobs:
           GOPROXY: "${{ vars.GOPROXY }}"
       - name: Set job output
         id: set_output
-        run: echo "git_commit_hash=${{ steps.deploy.outputs.git_commit_hash }}" >> $GITHUB_OUTPUT
+        env:
+          GIT_COMMIT_HASH: ${{ steps.deploy.outputs.git_commit_hash }}
+        run: echo "git_commit_hash=$GIT_COMMIT_HASH" >> "$GITHUB_OUTPUT"
         shell: bash
   deploy-validator:
     permissions:
@@ -183,7 +187,9 @@ jobs:
           GOPROXY: "${{ vars.GOPROXY }}"
       - name: Set job output
         id: set_output
-        run: echo "git_commit_hash=${{ steps.deploy.outputs.git_commit_hash }}" >> $GITHUB_OUTPUT
+        env:
+          GIT_COMMIT_HASH: ${{ steps.deploy.outputs.git_commit_hash }}
+        run: echo "git_commit_hash=$GIT_COMMIT_HASH" >> "$GITHUB_OUTPUT"
         shell: bash
   deploy-validator-minimal:
     permissions:
@@ -221,7 +227,9 @@ jobs:
           GOPROXY: "${{ vars.GOPROXY }}"
       - name: Set job output
         id: set_output
-        run: echo "git_commit_hash=${{ steps.deploy.outputs.git_commit_hash }}" >> $GITHUB_OUTPUT
+        env:
+          GIT_COMMIT_HASH: ${{ steps.deploy.outputs.git_commit_hash }}
+        run: echo "git_commit_hash=$GIT_COMMIT_HASH" >> "$GITHUB_OUTPUT"
         shell: bash
   manifest-beacon:
     permissions:
