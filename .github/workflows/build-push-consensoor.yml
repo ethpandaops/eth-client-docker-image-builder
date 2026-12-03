@@ -45,6 +45,7 @@ jobs:
           input: ${{ inputs.docker_tag || inputs.ref }}
           repository: ${{ inputs.repository }}
           upstream_repository: ethpandaops/consensoor
+          target_repositories: ethpandaops/consensoor
   deploy:
     permissions:
       contents: read

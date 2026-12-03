@@ -48,6 +48,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: migalabs/goteth
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/goteth
   deploy:
     permissions:
       contents: read

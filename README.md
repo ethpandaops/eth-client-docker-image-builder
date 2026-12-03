@@ -106,7 +106,7 @@ A manual `build-push-nimbus-eth2.yml` dispatch uses `./nimbus-eth2/Dockerfile.be
 
 Branches listed under `skip_validator_client` of the `nimbus` entry in `branches.yaml` are built as `nimbus-eth2` only, without the `nimbus-validator-client` images.
 
-To publish an unprefixed tag from a fork, add a `custom_configs` entry with a `repository`; it replaces the entry a branch of the same tag would generate:
+A manual dispatch fails when its tag is one that scheduled builds publish to the same image from a different repository, so a fork build with `docker_tag: master` can't replace `master`. To publish an unprefixed tag from a fork, add a `custom_configs` entry with a `repository`; it replaces the entry a branch of the same tag would generate:
 
 ```yaml
 silver:
