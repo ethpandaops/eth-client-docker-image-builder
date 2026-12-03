@@ -23,17 +23,22 @@ runs:
     - name: Generate valid docker tag
       id: docker_tag
       shell: bash
+      env:
+        INPUT: ${{ inputs.input }}
+        REPOSITORY: ${{ inputs.repository }}
+        UPSTREAM_REPOSITORY: ${{ inputs.upstream_repository }}
+        DOCKER_TAG_OVERRIDE: ${{ inputs.docker_tag }}
       run: |
-        docker_tag="$(echo "${{ inputs.input }}" | tr '[:upper:]' '[:lower:]')"
+        docker_tag="$(echo "$INPUT" | tr '[:upper:]' '[:lower:]')"
         if [ -z "$docker_tag" ]; then
           echo "Cannot generate tag for empty input"
           exit 1
         fi
 
         # Check if repository is provided and is not the upstream repo
-        repository="$(echo "${{ inputs.repository }}" | tr '[:upper:]' '[:lower:]')"
-        upstream_repo="$(echo "${{ inputs.upstream_repository }}" | tr '[:upper:]' '[:lower:]')"
-        docker_tag_override="$(echo "${{ inputs.docker_tag }}" | tr '[:upper:]' '[:lower:]')"
+        repository="$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+        upstream_repo="$(echo "$UPSTREAM_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+        docker_tag_override="$(echo "$DOCKER_TAG_OVERRIDE" | tr '[:upper:]' '[:lower:]')"
         prefix=""
 
         # If upstream_repo is not provided, we don't add any prefix

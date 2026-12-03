@@ -32,6 +32,7 @@ jobs:
       - id: repo_check
         env:
           CONCURRENT_IMAGE_PULL: ${{ vars.CONCURRENT_IMAGE_PULL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # This script reads config.yaml, platforms.yaml and runners.yaml to generate a list of configurations to build and deploy
           # It will:
@@ -58,7 +59,7 @@ jobs:
 
               local CLIENT="${TARGET_REPOSITORY#*/}"
               local RESPONSE=$(curl -s -H "Accept: application/vnd.github+json" \
-                  -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+                  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
                   "https://api.github.com/repos/${SOURCE_REPOSITORY}/commits/${SOURCE_REF}?per_page=1")
               local COMMIT_HASH_FULL=$(echo "$RESPONSE" | jq -r '.sha' 2>/dev/null || true)
               if [[ ! "$COMMIT_HASH_FULL" =~ ^[0-9a-f]{40}$ ]]; then
@@ -319,7 +320,7 @@ jobs:
     steps:
       - name: Wait for next interval
         run: |
-          STARTED=$(gh api "repos/${GH_REPO}/actions/runs/${{ github.run_id }}" --jq .run_started_at)
+          STARTED=$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}" --jq .run_started_at)
           ELAPSED=$(( $(date +%s) - $(date -d "$STARTED" +%s) ))
           REMAINING=$(( INTERVAL - ELAPSED ))
           if [ "$REMAINING" -gt 0 ]; then

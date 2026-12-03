@@ -45,9 +45,11 @@ runs:
     - name: Generate platform and runner matrix from config files
       id: setup_platforms
       shell: bash
+      env:
+        CLIENT: ${{ inputs.client }}
       run: |
         PLATFORMS_JSON="["
-        client="${{ inputs.client }}"
+        client="$CLIENT"
 
         # Extract the platforms for the specified client
         platforms=$(yq e ".$client[]" platforms.yaml)
