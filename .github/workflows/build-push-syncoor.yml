@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ethpandaops/syncoor
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/syncoor
   deploy:
     permissions:
       contents: read

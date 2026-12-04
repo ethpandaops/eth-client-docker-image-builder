@@ -13,6 +13,14 @@ inputs:
   docker_tag:
     description: 'The docker_tag override from workflow dispatch (if set, skips author prefix)'
     required: false
+  target_repositories:
+    description: >-
+      Images the workflow publishes the tag to, separated by spaces (e.g., ethpandaops/geth).
+      The build fails when scheduled builds publish the tag to one of them from another source repository.
+    required: true
+  tag_suffixes:
+    description: 'Suffixes the workflow also publishes the tag with, separated by spaces (e.g., -minimal)'
+    required: false
 outputs:
   docker_tag:
     description: "The docker tag to use"
@@ -72,3 +80,36 @@ runs:
 
         echo "docker_tag=$docker_tag" >> $GITHUB_OUTPUT
         echo "Docker Tag: $docker_tag"
+    - name: Set up Python
+      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: '3.x'
+    - name: Refuse tags scheduled builds publish from another repository
+      shell: bash
+      env:
+        REPOSITORY: ${{ inputs.repository }}
+        TARGET_REPOSITORIES: ${{ inputs.target_repositories }}
+        TAG_SUFFIXES: ${{ inputs.tag_suffixes }}
+        DOCKER_TAG: ${{ steps.docker_tag.outputs.docker_tag }}
+      run: |
+        set -euo pipefail
+        if [ -z "$TARGET_REPOSITORIES" ]; then
+          echo "::error::target_repositories must list the images this workflow publishes"
+          exit 1
+        fi
+        pip install --quiet PyYAML
+        python3 generate_config.py > /dev/null
+        repository="$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+        tags=("$DOCKER_TAG")
+        for suffix in $TAG_SUFFIXES; do
+          tags+=("${DOCKER_TAG}${suffix}")
+        done
+        for image in $TARGET_REPOSITORIES; do
+          for tag in "${tags[@]}"; do
+            scheduled_source="$(IMAGE="$image" TAG="$tag" yq -r '.[] | select(.target.repository == env(IMAGE) and .target.tag == env(TAG)) | .source.repository' config.yaml | tr '[:upper:]' '[:lower:]')"
+            if [ -n "$scheduled_source" ] && [ "$scheduled_source" != "$repository" ]; then
+              echo "::error::Scheduled builds publish ${image}:${tag} from ${scheduled_source}, so a build from ${REPOSITORY} can't. Set a different docker_tag."
+              exit 1
+            fi
+          done
+        done

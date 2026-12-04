@@ -6,7 +6,7 @@ A new image name (`ethpandaops/<name>`) needs changes here and an image-mirror a
 
 In this repository:
 
-1. `.github/workflows/build-push-<name>.yml`, copied from an existing one. `panda build <name>` dispatches the workflow with exactly this filename.
+1. `.github/workflows/build-push-<name>.yml`, copied from an existing one. `panda build <name>` dispatches the workflow with exactly this filename. Set `target_repositories` in its docker-tag step to the images it publishes.
 2. `platforms.yaml`: the platforms to build `<name>` for.
 3. `generate_config.py`: an entry in `DEFAULT_REPOS` when the source is not `ethpandaops/<name>`.
 4. `branches.yaml`: the branches to build on schedule.

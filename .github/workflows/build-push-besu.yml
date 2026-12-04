@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: besu-eth/besu
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/besu
   deploy:
     permissions:
       contents: read

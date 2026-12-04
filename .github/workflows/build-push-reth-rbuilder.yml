@@ -51,6 +51,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: flashbots/rbuilder
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/reth-rbuilder
   deploy:
     permissions:
       contents: read
