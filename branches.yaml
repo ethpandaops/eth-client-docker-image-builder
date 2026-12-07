@@ -70,7 +70,7 @@ cl:
     - pq-devnet-1
     - pq-devnet-2
     - pq-devnet-2-waggle
-    - pq-devnet-2-waggle-announce-pull
+    - pq-devnet-2-wap
   clients:
     caplin:
       skip_common: true
