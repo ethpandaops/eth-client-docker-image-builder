@@ -22,6 +22,7 @@ el:
   common_branches:
     - bogota-devnet-2
     - bogota-devnet-3
+    - hegota-devnet-0
   clients:
     besu:
       # main builds with besu/temurin-25.0.5.1.patch (Temurin 25.0.5.1+2 on amd64, CVE-2026-114938)
@@ -71,6 +72,7 @@ cl:
     - pq-devnet-2
     - pq-devnet-2-waggle
     - pq-devnet-2-wap
+    - hegota-devnet-0
   clients:
     caplin:
       skip_common: true
