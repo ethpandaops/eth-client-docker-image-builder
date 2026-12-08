@@ -21,7 +21,6 @@
 el:
   common_branches:
     - bogota-devnet-2
-    - bogota-devnet-3
     - hegota-devnet-0
   clients:
     besu:
