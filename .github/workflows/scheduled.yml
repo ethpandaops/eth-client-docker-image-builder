@@ -12,6 +12,10 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # lists the sinbin's cache entries
+      actions: read
     outputs:
       configs: ${{ steps.repo_check.outputs.configs }}
     steps:
@@ -33,6 +37,7 @@ jobs:
         env:
           CONCURRENT_IMAGE_PULL: ${{ vars.CONCURRENT_IMAGE_PULL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # This script reads config.yaml, platforms.yaml and runners.yaml to generate a list of configurations to build and deploy
           # It will:
@@ -200,6 +205,35 @@ jobs:
               fi
           done
 
+          # The sinbin: a failed build never pushes its tag, so without it every run
+          # would rebuild the same failing commit. A failed deploy job saves a small
+          # cache entry `<sinbin key>-<failures>` (see deploy.yml). The sinbin key
+          # covers the upstream commit, the platform and runner, and this repo's
+          # inputs for the config, so a new upstream commit or a fix here builds
+          # again straight away. A key gets one retry, then one try every
+          # SINBIN_RETRY_SECONDS.
+          SINBIN_RETRY_SECONDS=43200
+          NOW=$(date +%s)
+          declare -A sinbin_failures sinbin_last
+          if gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/caches?key=sinbin-&per_page=100" \
+              --jq '.actions_caches[] | [.ref, .key, .created_at] | @tsv' > "$TEMP_DIR/sinbin.tsv"; then
+              while IFS=$'\t' read -r REF KEY CREATED; do
+                  # This run's branch, plus master's entries for runs from other branches
+                  if [ "$REF" != "$GITHUB_REF" ] && [ "$REF" != "refs/heads/master" ]; then continue; fi
+                  N="${KEY##*-}"
+                  BASE="${KEY%-*}"
+                  [[ "$N" =~ ^[0-9]+$ ]] || continue
+                  if [ "$N" -gt "${sinbin_failures[$BASE]:-0}" ]; then
+                      sinbin_failures[$BASE]=$N
+                      sinbin_last[$BASE]=$(date -d "$CREATED" +%s)
+                  fi
+              done < "$TEMP_DIR/sinbin.tsv"
+              echo "Sinbin: ${#sinbin_failures[@]} failed builds on record"
+          else
+              echo "::warning::Couldn't list the sinbin, building every missing image"
+          fi
+          SINBIN_HEADER_WRITTEN=0
+
           CONFIGS="configs=["
           SKIPPED_HEADER_WRITTEN=0
 
@@ -236,9 +270,17 @@ jobs:
                 echo "[LINE:$LINE] Skipping ${IMAGE}: Docker Hub existence check was inconclusive."
               fi
               if [ "${images[$IMAGE]}" == "false" ]; then
+                # This repo's inputs for the config: the config entry, and every file in
+                # the directories of its Dockerfile, patch and scripts (per-tag
+                # Dockerfiles and helpers live next to them), plus the deploy actions.
+                CONFIG_JSON=$(yq -r -o=json ".[${LINE}]" "$CONFIG_FILE")
+                INPUT_DIRS=$(echo "$CONFIG_JSON" | jq -r '[.target.dockerfile, .source.patch, .build_script, ((.build_args_script // "") | splits(" +"))] | .[] | select(. != null and . != "")' | xargs -r -n1 dirname | sort -u)
+                INPUTS_HASH=$({ echo "$CONFIG_JSON" | jq -cS .; git ls-files -s -- .github/actions .github/workflows/deploy.yml $INPUT_DIRS; } | sha256sum | cut -c1-16)
+
                 # Handle platforms and runners, ensuring output files are created even if empty
                 platforms=$(yq e ".$CLIENT[]" "$PLATFORMS_FILE")
                 platformsArr=""
+                sinbinned=0
 
                 for platform in $platforms; do
                   runner=$(yq e ".\"$platform\"" "$RUNNERS_FILE")
@@ -247,8 +289,31 @@ jobs:
                     runner=$override
                   fi
                   slug=$(echo "$platform" | tr '/' '-')
-                  platformsArr+="{\\\"platform\\\": \\\"$platform\\\", \\\"runner\\\": \\\"$runner\\\", \\\"slug\\\": \\\"$slug\\\"},"
+                  sinbinKey="sinbin-${CLIENT}-${TARGET_TAG}-${COMMIT_HASH}-${slug}-$(printf '%s\n' "$COMMIT_HASH_FULL" "$platform" "$runner" "$INPUTS_HASH" | sha256sum | cut -c1-16)"
+                  failures=${sinbin_failures[$sinbinKey]:-0}
+                  retryAt=$(( ${sinbin_last[$sinbinKey]:-0} + SINBIN_RETRY_SECONDS ))
+                  # The manifest needs every platform, so one sinbinned platform skips the image.
+                  if [ "$failures" -ge 2 ] && [ "$NOW" -lt "$retryAt" ]; then
+                    sinbinned=1
+                    echo "[LINE:$LINE] Sinbinned ${IMAGE} ${platform}: failed ${failures} times, next try $(date -u -d "@$retryAt" '+%F %H:%M UTC')"
+                    if [ "$SINBIN_HEADER_WRITTEN" = "0" ]; then
+                        {
+                            echo "## Sinbinned builds"
+                            echo ""
+                            echo "These failed at this commit and are skipped until upstream or this repo's inputs for them change, or until their next try."
+                            echo ""
+                            echo "| Image | Platform | Commit | Failures | Next try |"
+                            echo "| --- | --- | --- | --- | --- |"
+                        } >> "$GITHUB_STEP_SUMMARY"
+                        SINBIN_HEADER_WRITTEN=1
+                    fi
+                    echo "| \`${TARGET_REPOSITORY}:${TARGET_TAG}\` | ${platform} | [\`${COMMIT_HASH}\`](https://github.com/${SOURCE_REPOSITORY}/commit/${COMMIT_HASH_FULL}) | ${failures} | $(date -u -d "@$retryAt" '+%F %H:%M UTC') |" >> "$GITHUB_STEP_SUMMARY"
+                  fi
+                  platformsArr+="{\\\"platform\\\": \\\"$platform\\\", \\\"runner\\\": \\\"$runner\\\", \\\"slug\\\": \\\"$slug\\\", \\\"sinbin\\\": \\\"${sinbinKey}-$((failures + 1))\\\"},"
                 done
+                if [ "$sinbinned" = "1" ]; then
+                  continue
+                fi
                 platformsArr="${platformsArr%,}"
                 # convert to string
                 platformsOutput="{\"platforms\": \"[$platformsArr]\"}"
@@ -258,7 +323,7 @@ jobs:
                   SOURCE_PATCH=""
                 fi
 
-                CONFIGS+=$(echo "$(yq -r -o=json ".[${LINE}]" "$CONFIG_FILE" | jq --argjson plat "$platformsOutput" --arg commit "$COMMIT_HASH_FULL" --arg patch "$SOURCE_PATCH" '. + $plat + {source_commit: $commit, source_patch: $patch}'),")
+                CONFIGS+=$(echo "$(echo "$CONFIG_JSON" | jq --argjson plat "$platformsOutput" --arg commit "$COMMIT_HASH_FULL" --arg patch "$SOURCE_PATCH" '. + $plat + {source_commit: $commit, source_patch: $patch}'),")
               fi
           done < <(yq -r 'to_entries | map_values({"value":.value, "index":.key}) | .[] | [.index, .value.source.repository, .value.source.ref, .value.source.patch // "NONE", .value.target.repository, .value.target.tag] | @tsv' "$CONFIG_FILE")
 

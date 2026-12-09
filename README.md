@@ -64,6 +64,17 @@ Add a new image to [`config.yaml`](./config.yaml) file and it will be built on s
     dockerfile: ./lighthouse/Dockerfile # optional docker file to use, defaults to the source repository's Dockerfile
 ```
 
+## Failed scheduled builds (the sinbin)
+
+A scheduled build that fails goes in the sinbin, so the next runs don't rebuild the same broken commit every 30 minutes. It gets one retry, then one try every 12 hours. A new upstream commit builds straight away, and so does a change in this repository to the config's entry in `config.yaml`, the directories holding its Dockerfile, patch or scripts, or `.github/actions`. Each run lists the images it skipped under "Sinbinned builds" in its summary.
+
+The sinbin is the repository's Actions cache entries whose keys start with `sinbin-`, one per failed attempt. To retry an image sooner, delete its entries:
+
+```sh
+gh cache list --key sinbin-<image>-<tag>- --repo ethpandaops/eth-client-docker-image-builder
+gh cache delete <key> --repo ethpandaops/eth-client-docker-image-builder
+```
+
 ## `branches.yaml` syntax
 
 `config.yaml` is generated from `branches.yaml` by `generate_config.py`. Each client lists branches that should be built; the branch name is used directly as the docker tag (slashes become hyphens).

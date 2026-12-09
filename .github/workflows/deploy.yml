@@ -156,6 +156,23 @@ jobs:
           https://api.github.com/repos/ethpandaops/hive-tests/actions/workflows/watch-images.yaml/dispatches \
           -d '{"ref":"master"}' \
           || echo "::warning::Announcing the image to hive-tests failed, its hourly check picks it up"
+
+    # Puts this build in the sinbin, so scheduled.yml stops rebuilding the
+    # same failing commit every run. The cache key carries the record.
+    - name: Mark for the sinbin
+      if: ${{ failure() && matrix.config.sinbin }}
+      shell: bash
+      env:
+        SINBIN_KEY: ${{ matrix.config.sinbin }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/sinbin"
+        echo "$SINBIN_KEY" > "$RUNNER_TEMP/sinbin/key"
+    - name: Put the build in the sinbin
+      if: ${{ failure() && matrix.config.sinbin }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/sinbin
+        key: ${{ matrix.config.sinbin }}
   mainfest:
     permissions:
       contents: read
