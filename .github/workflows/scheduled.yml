@@ -214,8 +214,9 @@ jobs:
           # SINBIN_RETRY_SECONDS.
           SINBIN_RETRY_SECONDS=43200
           NOW=$(date +%s)
+          LEANVM_DEVNETS=$(yq -o=json -I0 '[.. | select(has("leanvm-sidecar")) | .["leanvm-sidecar"].devnets]' branches.yaml)
           declare -A sinbin_failures sinbin_last
-          if gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/caches?key=sinbin-&per_page=100" \
+          if gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/caches?key=sinbin-&sort=created_at&direction=asc&per_page=100" \
               --jq '.actions_caches[] | [.ref, .key, .created_at] | @tsv' > "$TEMP_DIR/sinbin.tsv"; then
               while IFS=$'\t' read -r REF KEY CREATED; do
                   # This run's branch, plus master's entries for runs from other branches
@@ -223,9 +224,11 @@ jobs:
                   N="${KEY##*-}"
                   BASE="${KEY%-*}"
                   [[ "$N" =~ ^[0-9]+$ ]] || continue
+                  # An entry without a readable time is ignored, so it can't hold a build back.
+                  [ -n "$CREATED" ] && CREATED_AT=$(date -d "$CREATED" +%s 2>/dev/null) || continue
                   if [ "$N" -gt "${sinbin_failures[$BASE]:-0}" ]; then
                       sinbin_failures[$BASE]=$N
-                      sinbin_last[$BASE]=$(date -d "$CREATED" +%s)
+                      sinbin_last[$BASE]=$CREATED_AT
                   fi
               done < "$TEMP_DIR/sinbin.tsv"
               echo "Sinbin: ${#sinbin_failures[@]} failed builds on record"
@@ -270,12 +273,17 @@ jobs:
                 echo "[LINE:$LINE] Skipping ${IMAGE}: Docker Hub existence check was inconclusive."
               fi
               if [ "${images[$IMAGE]}" == "false" ]; then
-                # This repo's inputs for the config: the config entry, and every file in
-                # the directories of its Dockerfile, patch and scripts (per-tag
-                # Dockerfiles and helpers live next to them), plus the deploy actions.
+                # This repo's inputs for the config: the config entry, every file in the
+                # directories of its Dockerfile, patch and scripts (per-tag Dockerfiles and
+                # helpers live next to them), the deploy actions, and for leanvm-sidecar
+                # scripts the leanVM devnet map in branches.yaml, which revision.sh reads.
                 CONFIG_JSON=$(yq -r -o=json ".[${LINE}]" "$CONFIG_FILE")
                 INPUT_DIRS=$(echo "$CONFIG_JSON" | jq -r '[.target.dockerfile, .source.patch, .build_script, ((.build_args_script // "") | splits(" +"))] | .[] | select(. != null and . != "")' | xargs -r -n1 dirname | sort -u)
-                INPUTS_HASH=$({ echo "$CONFIG_JSON" | jq -cS .; git ls-files -s -- .github/actions .github/workflows/deploy.yml $INPUT_DIRS; } | sha256sum | cut -c1-16)
+                CONFIG_DEVNETS=""
+                if [[ "$INPUT_DIRS" == *leanvm-sidecar* ]]; then
+                  CONFIG_DEVNETS="$LEANVM_DEVNETS"
+                fi
+                INPUTS_HASH=$({ echo "$CONFIG_JSON" | jq -cS .; echo "$CONFIG_DEVNETS"; git ls-files -s -- .github/actions .github/workflows/deploy.yml $INPUT_DIRS; } | sha256sum | cut -c1-16)
 
                 # Handle platforms and runners, ensuring output files are created even if empty
                 platforms=$(yq e ".$CLIENT[]" "$PLATFORMS_FILE")

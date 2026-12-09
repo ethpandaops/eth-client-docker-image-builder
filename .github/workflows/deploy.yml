@@ -99,6 +99,9 @@ jobs:
         repository: ${{ inputs.source_repository }}
     - uses: ./.github/actions/deploy
       id: deploy
+      # A step timeout fails the step, so the sinbin steps below still run; a
+      # job timeout cancels the job and would skip them.
+      timeout-minutes: 240
       with:
         source_repository: ${{ inputs.source_repository }}
         source_ref: ${{ inputs.source_ref }}
