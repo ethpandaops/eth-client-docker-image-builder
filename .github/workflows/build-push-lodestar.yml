@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: chainsafe/lodestar
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/lodestar
   deploy:
     permissions:
       contents: read

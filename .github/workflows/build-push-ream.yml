@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ReamLabs/ream
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/ream
   deploy:
     permissions:
       contents: read

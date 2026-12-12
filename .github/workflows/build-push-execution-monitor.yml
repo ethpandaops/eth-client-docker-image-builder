@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ethereum/nodemonitor
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/execution-monitor
   deploy:
     permissions:
       contents: read

@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: dapplion/beacon-metrics-gazer
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/beacon-metrics-gazer
   deploy:
     permissions:
       contents: read

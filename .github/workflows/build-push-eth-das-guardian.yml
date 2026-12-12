@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: probe-lab/eth-das-guardian
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/eth-das-guardian
   deploy:
     permissions:
       contents: read

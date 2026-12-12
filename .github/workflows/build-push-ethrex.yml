@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: lambdaclass/ethrex
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/ethrex
   deploy:
     permissions:
       contents: read

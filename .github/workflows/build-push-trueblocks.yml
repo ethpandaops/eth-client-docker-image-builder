@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: TrueBlocks/trueblocks-core
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/trueblocks
   deploy:
     permissions:
       contents: read
