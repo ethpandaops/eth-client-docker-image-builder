@@ -70,6 +70,7 @@ cl:
     - pq-devnet-2
     - pq-devnet-2-waggle
     - pq-devnet-2-wap
+    - pq-devnet-2-gap
     - hegota-devnet-0
   clients:
     caplin:
