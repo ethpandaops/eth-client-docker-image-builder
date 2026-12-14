@@ -53,7 +53,7 @@ jobs:
         env:
           TARGET_TAG: ${{ steps.tag.outputs.docker_tag }}
         run: |
-          dockerfile=./source/Dockerfile
+          dockerfile=./silver/Dockerfile.main
           build_args=
           tag="${TARGET_TAG%-minimal}"
           if [ "$tag" != "$TARGET_TAG" ]; then build_args=PRESET=minimal; fi
