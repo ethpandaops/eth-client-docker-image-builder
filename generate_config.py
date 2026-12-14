@@ -90,7 +90,8 @@ def flatten_groups(raw_config):
     may declare `common_branches:` which are merged into every client's branches
     under its `clients:` map. A client can set `skip_common: true` to opt out, or
     `common_repository:` to build the common branches matching `common_branches_match:`
-    (a glob, default `*`) from another repository.
+    (a glob, default `*`) from another repository; the rest build from the client's
+    own repository.
     """
     flat = {}
     for group_name, group_data in raw_config.items():
@@ -106,10 +107,16 @@ def flatten_groups(raw_config):
             if common_branches and not skip_common and common_repository:
                 custom = list(merged.get('custom_configs', []) or [])
                 tags = {c['tag'] for c in custom}
+                existing = list(merged.get('branches', []) or [])
                 for cb in common_branches:
-                    if cb not in tags and fnmatch.fnmatch(cb, common_match):
+                    if cb in tags:
+                        continue
+                    if fnmatch.fnmatch(cb, common_match):
                         custom.append({'name': cb, 'repository': common_repository, 'ref': cb, 'tag': cb})
+                    elif cb not in existing:
+                        existing.append(cb)
                 merged['custom_configs'] = custom
+                merged['branches'] = existing
             elif common_branches and not skip_common:
                 existing = list(merged.get('branches', []) or [])
                 for cb in common_branches:
@@ -338,7 +345,7 @@ def get_dockerfile_path(client_name, target_tag=None):
     elif client_name == 'prysm-beacon-chain':
         return longest_prefix_dockerfile("./prysm/Dockerfile.beacon", target_tag) or "./prysm/Dockerfile.beacon"
     elif client_name == 'silver':
-        return longest_prefix_dockerfile("./silver/Dockerfile", target_tag, sep='.')
+        return longest_prefix_dockerfile("./silver/Dockerfile", target_tag, sep='.') or "./silver/Dockerfile.main"
     elif client_name == 'prysm-validator':
         return f"./prysm/Dockerfile.validator"
     elif client_name == 'grandine':
