@@ -51,6 +51,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: dapplion/vibehouse
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/vibehouse
   deploy:
     permissions:
       contents: read

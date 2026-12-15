@@ -51,6 +51,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ralexstokes/mev-rs
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/mev-rs
   deploy:
     permissions:
       contents: read

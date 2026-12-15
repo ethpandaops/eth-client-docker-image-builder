@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: status-im/nimbus-eth1
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/nimbus-eth1
   deploy:
     permissions:
       contents: read

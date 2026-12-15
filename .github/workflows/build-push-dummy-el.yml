@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ethpandaops/dummy-el
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/dummy-el
   deploy:
     permissions:
       contents: read

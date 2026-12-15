@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: holiman/goevmlab
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/goevmlab
   deploy:
     permissions:
       contents: read

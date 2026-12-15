@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: erigontech/erigon
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/caplin
   deploy:
     permissions:
       contents: read

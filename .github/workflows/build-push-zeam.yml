@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: blockblaz/zeam
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/zeam
   deploy:
     permissions:
       contents: read

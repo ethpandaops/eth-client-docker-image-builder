@@ -52,6 +52,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: sigp/lighthouse
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/lighthouse
       - name: Resolve dockerfile (prefer ./lighthouse/Dockerfile.<tag>)
         id: dockerfile
         env:

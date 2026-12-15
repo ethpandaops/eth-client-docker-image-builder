@@ -45,6 +45,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: leanEthereum/leanVM
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/leanvm-sidecar
   deploy:
     permissions:
       contents: read

@@ -49,6 +49,8 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: status-im/nimbus-eth2
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/nimbus-eth2 ethpandaops/nimbus-validator-client
+          tag_suffixes: -minimal
       - name: Resolve beacon dockerfile (prefer ./nimbus-eth2/Dockerfile.beacon-<tag>)
         id: dockerfile
         env:

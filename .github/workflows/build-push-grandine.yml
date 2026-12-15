@@ -50,6 +50,8 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: grandinetech/grandine
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/grandine
+          tag_suffixes: -minimal
   deploy:
     permissions:
       contents: read

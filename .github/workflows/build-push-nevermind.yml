@@ -50,6 +50,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: nethermindeth/nethermind
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/nevermind
   deploy:
     permissions:
       contents: read

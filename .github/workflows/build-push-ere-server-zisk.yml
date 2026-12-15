@@ -45,6 +45,7 @@ jobs:
           input: ${{ inputs.docker_tag || inputs.ref }}
           repository: ${{ inputs.repository }}
           upstream_repository: eth-act/ere
+          target_repositories: ethpandaops/ere-server-zisk
   deploy:
     permissions:
       contents: read

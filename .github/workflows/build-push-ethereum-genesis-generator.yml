@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: ethpandaops/ethereum-genesis-generator
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/ethereum-genesis-generator
   deploy:
     permissions:
       contents: read

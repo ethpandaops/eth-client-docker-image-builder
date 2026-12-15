@@ -50,6 +50,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: flashbots/mev-boost-relay
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/mev-boost-relay
   deploy:
     permissions:
       contents: read

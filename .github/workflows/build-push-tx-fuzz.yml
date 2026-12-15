@@ -46,6 +46,7 @@ jobs:
           repository: ${{ inputs.repository }}
           upstream_repository: MariusVanDerWijden/tx-fuzz
           docker_tag: ${{ inputs.docker_tag }}
+          target_repositories: ethpandaops/tx-fuzz
   deploy:
     permissions:
       contents: read
