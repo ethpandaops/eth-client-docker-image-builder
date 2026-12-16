@@ -21,6 +21,7 @@
 el:
   common_branches:
     - hegota-devnet-0
+    - hegota-devnet-1
   clients:
     besu:
       # main builds with besu/temurin-25.0.5.1.patch (Temurin 25.0.5.1+2 on amd64, CVE-2026-114938)
@@ -67,7 +68,10 @@ el:
 cl:
   common_branches:
     - orb-devnet-0
+    - pq-devnet-5
+    - orb-devnet-1
     - hegota-devnet-0
+    - hegota-devnet-1
   clients:
     caplin:
       skip_common: true
