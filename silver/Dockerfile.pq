@@ -21,7 +21,7 @@ RUN --mount=type=cache,id=pq-silver-registry,target=/usr/local/cargo/registry \
     export SILVER_BUILD_COMMIT="$COMMIT_HASH" && \
     features=silver/metrics && \
     if [ "$PRESET" = minimal ]; then features="$features,silver/minimal"; fi && \
-    if [ "$TARGETARCH" = amd64 ]; then \
+    if [ "$TARGETARCH" = amd64 ] && [ -x scripts/build-prod.sh ]; then \
       build="scripts/build-prod.sh --features $features"; \
     else \
       build="cargo build --profile release-prod --locked --features $features"; \
