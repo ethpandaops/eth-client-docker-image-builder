@@ -90,7 +90,7 @@ def flatten_groups(raw_config):
     may declare `common_branches:` which are merged into every client's branches
     under its `clients:` map. A client can set `skip_common: true` to opt out, or
     `common_repository:` to build the common branches matching `common_branches_match:`
-    (a glob, default `*`) from another repository; the rest build from the client's
+    (a glob or list of globs, default `*`) from another repository; the rest build from the client's
     own repository.
     """
     flat = {}
@@ -104,6 +104,8 @@ def flatten_groups(raw_config):
             skip_common = merged.pop('skip_common', False)
             common_repository = merged.pop('common_repository', None)
             common_match = merged.pop('common_branches_match', '*')
+            if isinstance(common_match, str):
+                common_match = [common_match]
             if common_branches and not skip_common and common_repository:
                 custom = list(merged.get('custom_configs', []) or [])
                 tags = {c['tag'] for c in custom}
@@ -111,7 +113,7 @@ def flatten_groups(raw_config):
                 for cb in common_branches:
                     if cb in tags:
                         continue
-                    if fnmatch.fnmatch(cb, common_match):
+                    if any(fnmatch.fnmatch(cb, m) for m in common_match):
                         custom.append({'name': cb, 'repository': common_repository, 'ref': cb, 'tag': cb})
                     elif cb not in existing:
                         existing.append(cb)
