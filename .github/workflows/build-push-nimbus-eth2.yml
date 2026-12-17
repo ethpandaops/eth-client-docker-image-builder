@@ -66,6 +66,9 @@ jobs:
                 if [ "${#suffix}" -gt "${#match}" ]; then match="$suffix"; fi ;;
             esac
           done
+          if [ -z "$match" ]; then
+            case "$TARGET_TAG" in orb-*) match=pq ;; esac
+          fi
           if [ -n "$match" ]; then
             echo "Using per-tag Dockerfile: ./nimbus-eth2/Dockerfile.beacon-$match"
             beacon="./nimbus-eth2/Dockerfile.beacon-$match"
