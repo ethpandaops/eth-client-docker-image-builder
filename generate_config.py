@@ -329,7 +329,12 @@ def longest_prefix_dockerfile(base, target_tag, sep='-'):
     return f"{base}{sep}{best}" if best else None
 
 def get_nimbus_tagged_dockerfile(client_name, target_tag):
-    return longest_prefix_dockerfile(f"./nimbus-eth2/Dockerfile.{NIMBUS_KINDS[client_name]}", target_tag)
+    base = f"./nimbus-eth2/Dockerfile.{NIMBUS_KINDS[client_name]}"
+    tagged_path = longest_prefix_dockerfile(base, target_tag)
+    # orb devnets need the PQ toolchain; keep in sync with build-push-nimbus-eth2.yml
+    if not tagged_path and target_tag and target_tag.startswith('orb-'):
+        tagged_path = longest_prefix_dockerfile(base, 'pq')
+    return tagged_path
 
 def get_dockerfile_path(client_name, target_tag=None):
     """Determine the dockerfile path based on client name and tag conventions"""
