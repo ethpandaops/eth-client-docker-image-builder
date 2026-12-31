@@ -70,6 +70,7 @@ cl:
     - orb-devnet-0
     - pq-devnet-5
     - orb-devnet-1
+    - orb-devnet-2
     - hegota-devnet-0
     - hegota-devnet-1
   clients:
