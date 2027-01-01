@@ -137,7 +137,7 @@ jobs:
       id: hive_tests_token
       if: ${{ matrix.config.slug == 'linux-amd64' && contains(fromJSON('["ethpandaops/besu","ethpandaops/erigon","ethpandaops/ethrex","ethpandaops/geth","ethpandaops/nethermind","ethpandaops/nimbus-eth1","ethpandaops/reth"]'), inputs.target_repository) && vars.HIVE_TESTS_APP_CLIENT_ID != '' }}
       continue-on-error: true
-      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       with:
         client-id: ${{ vars.HIVE_TESTS_APP_CLIENT_ID }}
         private-key: ${{ secrets.HIVE_TESTS_APP_PRIVATE_KEY }}
